@@ -12,7 +12,7 @@ from redis.asyncio import Redis
 from app.storage.db import SessionLocal
 from app.domain.models import Job, StageRun
 from app.domain.enums import JobStatus, PipelineType
-from app.api.schemas import SubmitJobRequest, SubmitJobResponse, JobStatusResponse
+from app.api.schemas import SubmitJobRequest, SubmitJobResponse, JobStatusResponse, JobsListResponse, JobListItem
 from app.settings import settings
 from app.orchestrator.queue import enqueue
 
@@ -260,6 +260,41 @@ async def get_job(job_id: str, db: AsyncSession = Depends(get_db)):
         status=job.status,
         stages=stages,
     )
+
+@router.get("/jobs", response_model=JobsListResponse)
+async def list_jobs(
+    offset: int = 0,
+    limit: int = 50,
+    pipeline_type: str | None = None,
+    status: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    off, lim = _clamp_pagination(offset, limit, max_limit=500)
+    query = select(Job)
+    if pipeline_type:
+        query = query.where(Job.pipeline_type == pipeline_type)
+    if status:
+        query = query.where(Job.status == status)
+
+    total = (await db.execute(query)).scalars().all()
+    total_count = len(total)
+
+    jobs = (await db.execute(
+        query.order_by(Job.created_at.desc()).offset(off).limit(lim)
+    )).scalars().all()
+
+    items = [
+        JobListItem(
+            job_id=j.id,
+            pipeline_type=j.pipeline_type,
+            status=j.status,
+            created_at=j.created_at.isoformat() if j.created_at else "",
+            updated_at=j.updated_at.isoformat() if j.updated_at else "",
+        )
+        for j in jobs
+    ]
+
+    return JobsListResponse(jobs=items, total=total_count, offset=off, limit=lim)
 
 @router.get("/jobs/{job_id}/augmentation/manifest")
 async def get_augmentation_manifest(

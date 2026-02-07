@@ -15,3 +15,16 @@ class JobStatusResponse(BaseModel):
     pipeline_type: str
     status: str
     stages: list[dict]
+
+class JobListItem(BaseModel):
+    job_id: str
+    pipeline_type: str
+    status: str
+    created_at: str
+    updated_at: str
+
+class JobsListResponse(BaseModel):
+    jobs: list[JobListItem]
+    total: int
+    offset: int
+    limit: int
