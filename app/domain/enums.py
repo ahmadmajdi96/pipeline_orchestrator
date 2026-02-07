@@ -1,0 +1,22 @@
+from enum import Enum
+
+class JobStatus(str, Enum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    CANCELED = "CANCELED"
+
+class StageStatus(str, Enum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+
+class PipelineType(str, Enum):
+    INFERENCE = "INFERENCE"
+    TRAINING = "TRAINING"
+    AUGMENTATION = "AUGMENTATION"
+    SEGMENTATION = "SEGMENTATION"
+    AUGMENTATION_DATASET = "AUGMENTATION_DATASET"
